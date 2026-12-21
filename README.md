@@ -18,9 +18,9 @@ Independent x86_64 Linux distribution built around a custom Linux kernel, `syste
    ```bash
    sudo ./scripts/build-base.sh
    ```
-4. Build static `yoink` and `slick-install`:
+4. Build `yoink` and static `slick-install`:
    ```bash
-   cargo build --release --target x86_64-unknown-linux-musl --manifest-path yoink/Cargo.toml
+   cargo build --release --manifest-path yoink/Cargo.toml
    cargo build --release --target x86_64-unknown-linux-musl --manifest-path slick-install/Cargo.toml
    ```
 5. Build desktop applications (`slick-shell`, `slick-install-gui`, `slick-settings`, `slick-files`, `slick-store`) and the Wayfire decoration plugin (`slick-decor`):
