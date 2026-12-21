@@ -218,6 +218,10 @@ if [[ -f "$SLICK_INSTALL_BIN" ]]; then
   chmod 755 "$ROOTFS_DIR/usr/bin/slick-install"
 fi
 
+if [[ ! -f "$OUT_DIR/libslick-decor.so" && -f "$ROOTFS_DIR/usr/lib/pkgconfig/wayfire.pc" && -x "$ROOT_DIR/scripts/build-decor.sh" ]]; then
+  "$ROOT_DIR/scripts/build-decor.sh"
+fi
+
 if [[ -f "$OUT_DIR/libslick-decor.so" ]]; then
   mkdir -p "$ROOTFS_DIR/usr/lib/wayfire" "$ROOTFS_DIR/usr/share/wayfire/metadata"
   cp "$OUT_DIR/libslick-decor.so" "$ROOTFS_DIR/usr/lib/wayfire/libslick-decor.so"
