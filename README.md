@@ -23,12 +23,11 @@ Independent x86_64 Linux distribution built around a custom Linux kernel, `syste
    cargo build --release --manifest-path yoink/Cargo.toml
    cargo build --release --target x86_64-unknown-linux-musl --manifest-path slick-install/Cargo.toml
    ```
-5. Build desktop applications (`slick-shell`, `slick-install-gui`, `slick-settings`, `slick-files`, `slick-store`) and the Wayfire decoration plugin (`slick-decor`):
+5. Build desktop applications (`slick-shell`, `slick-install-gui`, `slick-settings`, `slick-files`, `slick-store`):
    ```bash
    sudo ./scripts/build-shell.sh
-   sudo ./scripts/build-decor.sh
    ```
-6. Sync packages from `https://repo.slickos.org/repo.json` via `yoink` (including `systemd`, `dbus-broker`, `wayfire`, `pipewire`, `linux-firmware-*`) and pack `out/slickos.iso`:
+6. Sync packages from `https://repo.slickos.org/repo.json` via `yoink` (including `systemd`, `dbus-broker`, `wayfire`, `pipewire`, `linux-firmware-*`), auto-build `slick-decor`, and pack `out/slickos.iso`:
    ```bash
    sudo ./scripts/build-iso.sh
    ```
