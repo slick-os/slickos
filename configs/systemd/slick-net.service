@@ -1,0 +1,12 @@
+[Unit]
+Description=SlickOS Basic Network Setup
+After=systemd-udevd.service
+Before=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/etc/systemd/scripts/net.sh
+
+[Install]
+WantedBy=multi-user.target

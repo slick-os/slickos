@@ -1,0 +1,15 @@
+[Unit]
+Description=Wireless service (iwd)
+After=dbus.service systemd-udevd.service
+Requires=dbus.service
+ConditionFileIsExecutable=/usr/libexec/iwd/iwd
+
+[Service]
+Type=dbus
+BusName=net.connman.iwd
+StateDirectory=iwd
+ExecStart=/usr/libexec/iwd/iwd
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,123 @@
+#!/bin/sh
+
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+
+mkdir -p /mnt/media /mnt/lower /mnt/ram /mnt/newroot
+
+# Check if booting from an installed root partition (root=... on kernel cmdline)
+ROOT_SPEC=""
+ROOT_FLAGS=""
+ROOT_FSTYPE=""
+for arg in $(cat /proc/cmdline); do
+    case "$arg" in
+        root=*) ROOT_SPEC="${arg#root=}" ;;
+        rootflags=*) ROOT_FLAGS="${arg#rootflags=}" ;;
+        rootfstype=*) ROOT_FSTYPE="${arg#rootfstype=}" ;;
+    esac
+done
+
+if [ -n "$ROOT_SPEC" ]; then
+    ROOT_DEV=""
+    i=0
+    while [ "$i" -lt 40 ] && [ -z "$ROOT_DEV" ]; do
+        case "$ROOT_SPEC" in
+            UUID=*)
+                TARGET_UUID="${ROOT_SPEC#UUID=}"
+                for dev in /dev/vd* /dev/sd* /dev/nvme* /dev/hd*; do
+                    [ -b "$dev" ] || continue
+                    if blkid "$dev" 2>/dev/null | grep -q "UUID=\"$TARGET_UUID\""; then
+                        ROOT_DEV="$dev"
+                        break
+                    fi
+                done
+                ;;
+            /dev/*)
+                [ -b "$ROOT_SPEC" ] && ROOT_DEV="$ROOT_SPEC"
+                ;;
+        esac
+        [ -n "$ROOT_DEV" ] && break
+        i=$((i + 1))
+        sleep 0.25
+    done
+
+    if [ -z "$ROOT_DEV" ]; then
+        echo "ERROR: Could not find root device ($ROOT_SPEC)."
+        exec /bin/sh
+    fi
+
+    MNT_OPTS="rw"
+    [ -n "$ROOT_FLAGS" ] && MNT_OPTS="rw,$ROOT_FLAGS"
+
+    MOUNTED=0
+    if [ -n "$ROOT_FSTYPE" ]; then
+        mount -t "$ROOT_FSTYPE" -o "$MNT_OPTS" "$ROOT_DEV" /mnt/newroot && MOUNTED=1
+    else
+        mount -o "$MNT_OPTS" "$ROOT_DEV" /mnt/newroot 2>/dev/null && MOUNTED=1
+        [ "$MOUNTED" = "0" ] && mount -t btrfs -o "$MNT_OPTS" "$ROOT_DEV" /mnt/newroot 2>/dev/null && MOUNTED=1
+        [ "$MOUNTED" = "0" ] && mount -t ext4 -o "$MNT_OPTS" "$ROOT_DEV" /mnt/newroot 2>/dev/null && MOUNTED=1
+    fi
+
+    if [ "$MOUNTED" != "1" ]; then
+        echo "ERROR: Failed to mount root device $ROOT_DEV (opts: $MNT_OPTS)."
+        exec /bin/sh
+    fi
+
+    mkdir -p /mnt/newroot/proc /mnt/newroot/sys /mnt/newroot/dev /mnt/newroot/run
+    mount --move /proc /mnt/newroot/proc
+    mount --move /sys /mnt/newroot/sys
+    mount --move /dev /mnt/newroot/dev
+    mount -t tmpfs tmpfs /mnt/newroot/run
+
+    exec switch_root /mnt/newroot /sbin/init
+fi
+
+# Live ISO mode: wait briefly for CD-ROM / block devices to settle
+FOUND=""
+i=0
+while [ "$i" -lt 20 ] && [ -z "$FOUND" ]; do
+    for dev in /dev/sr* /dev/vd* /dev/sd* /dev/nvme*; do
+        [ -b "$dev" ] || continue
+        if mount -o ro "$dev" /mnt/media 2>/dev/null; then
+            if [ -f /mnt/media/boot/rootfs.sfs ]; then
+                FOUND="$dev"
+                break
+            fi
+            umount /mnt/media 2>/dev/null || true
+        fi
+    done
+    [ -n "$FOUND" ] && break
+    i=$((i + 1))
+    sleep 0.25
+done
+
+if [ -z "$FOUND" ]; then
+    echo "ERROR: Could not find /boot/rootfs.sfs on any block device."
+    exec /bin/sh
+fi
+
+if ! mount -t squashfs -o ro /mnt/media/boot/rootfs.sfs /mnt/lower; then
+    echo "ERROR: Failed to mount /mnt/media/boot/rootfs.sfs"
+    exec /bin/sh
+fi
+
+mount -t tmpfs tmpfs /mnt/ram
+mkdir -p /mnt/ram/upper /mnt/ram/work
+
+if ! mount -t overlay overlay -o "lowerdir=/mnt/lower,upperdir=/mnt/ram/upper,workdir=/mnt/ram/work" /mnt/newroot; then
+    echo "ERROR: Failed to mount overlayfs on /mnt/newroot"
+    exec /bin/sh
+fi
+
+mkdir -p /mnt/newroot/proc /mnt/newroot/sys /mnt/newroot/dev /mnt/newroot/run /mnt/newroot/mnt/media /mnt/newroot/mnt/lower
+mount --move /proc /mnt/newroot/proc
+mount --move /sys /mnt/newroot/sys
+mount --move /dev /mnt/newroot/dev
+mount -t tmpfs tmpfs /mnt/newroot/run
+mount --move /mnt/media /mnt/newroot/mnt/media 2>/dev/null || true
+mount --move /mnt/lower /mnt/newroot/mnt/lower 2>/dev/null || true
+
+exec switch_root /mnt/newroot /sbin/init
