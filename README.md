@@ -4,24 +4,35 @@ Independent x86_64 Linux distribution built around a custom Linux kernel, `syste
 
 ## Building & Running
 
-1. Prepare the `stage0` build environment (Arch Linux glibc chroot + toolchain):
+1. Clone with submodules and check out `main` in each submodule:
+   ```bash
+   git clone --recurse-submodules https://github.com/slick-os/slickos
+   cd slickos
+   ./scripts/submodules.sh init
+   ```
+2. Prepare the `stage0` build environment (Arch Linux glibc chroot + toolchain):
    ```bash
    sudo ./scripts/stage0.sh
    ```
-2. Build static `busybox` and the Linux kernel into `work/rootfs/` and `work/boot/vmlinuz`:
+3. Build static `busybox` and the Linux kernel into `work/rootfs/` and `work/boot/vmlinuz`:
    ```bash
    sudo ./scripts/build-base.sh
    ```
-3. Build desktop applications (`slick-shell`, `slick-install-gui`, `slick-settings`, `slick-files`, `slick-store`) and the Wayfire decoration plugin (`slick-decor`):
+4. Build static `yoink` and `slick-install`:
    ```bash
-   ./scripts/build-shell.sh
+   cargo build --release --target x86_64-unknown-linux-musl --manifest-path yoink/Cargo.toml
+   cargo build --release --target x86_64-unknown-linux-musl --manifest-path slick-install/Cargo.toml
+   ```
+5. Build desktop applications (`slick-shell`, `slick-install-gui`, `slick-settings`, `slick-files`, `slick-store`) and the Wayfire decoration plugin (`slick-decor`):
+   ```bash
+   sudo ./scripts/build-shell.sh
    sudo ./scripts/build-decor.sh
    ```
-4. Sync packages from `https://repo.slickos.org/repo.json` via `yoink` and pack `out/slickos.iso`:
+6. Sync packages from `https://repo.slickos.org/repo.json` via `yoink` (including `systemd`, `dbus-broker`, `wayfire`, `pipewire`, `linux-firmware-*`) and pack `out/slickos.iso`:
    ```bash
    sudo ./scripts/build-iso.sh
    ```
-5. Boot in QEMU:
+7. Boot in QEMU:
    ```bash
    ./scripts/test-iso.sh --clean-disk
    ```
