@@ -1,0 +1,24 @@
+[submodule "slick-decor"]
+	path = slick-decor
+	url = https://github.com/slick-os/slick-decor
+[submodule "slick-files"]
+	path = slick-files
+	url = https://github.com/slick-os/slick-files
+[submodule "slick-install"]
+	path = slick-install
+	url = https://github.com/slick-os/slick-install
+[submodule "slick-install-gui"]
+	path = slick-install-gui
+	url = https://github.com/slick-os/slick-install-gui
+[submodule "slick-settings"]
+	path = slick-settings
+	url = https://github.com/slick-os/slick-settings
+[submodule "slick-shell"]
+	path = slick-shell
+	url = https://github.com/slick-os/slick-shell
+[submodule "slick-store"]
+	path = slick-store
+	url = https://github.com/slick-os/slick-store
+[submodule "yoink"]
+	path = yoink
+	url = https://github.com/slick-os/yoink
