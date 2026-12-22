@@ -12,6 +12,7 @@ SETTINGS_DIR="$ROOT_DIR/slick-settings"
 FILES_DIR="$ROOT_DIR/slick-files"
 STORE_DIR="$ROOT_DIR/slick-store"
 NOTIFY_DIR="$ROOT_DIR/slick-notify"
+SHOT_DIR="$ROOT_DIR/slick-shot"
 
 if [[ $EUID -ne 0 ]]; then
   echo "Error: build-shell.sh must be run as root (for chroot). Use: sudo $0" >&2
@@ -22,11 +23,11 @@ if [[ ! -f "$STAGE0_DIR/.ready" ]]; then
   "$ROOT_DIR/scripts/stage0.sh"
 fi
 
-mkdir -p "$OUT_DIR" "$ROOTFS_DIR/usr/bin" "$STAGE0_DIR/build/slick-shell" "$STAGE0_DIR/build/slick-install-gui" "$STAGE0_DIR/build/slick-settings" "$STAGE0_DIR/build/slick-files" "$STAGE0_DIR/build/slick-store" "$STAGE0_DIR/build/slick-notify" "$STAGE0_DIR/build/out"
+mkdir -p "$OUT_DIR" "$ROOTFS_DIR/usr/bin" "$STAGE0_DIR/build/slick-shell" "$STAGE0_DIR/build/slick-install-gui" "$STAGE0_DIR/build/slick-settings" "$STAGE0_DIR/build/slick-files" "$STAGE0_DIR/build/slick-store" "$STAGE0_DIR/build/slick-notify" "$STAGE0_DIR/build/slick-shot" "$STAGE0_DIR/build/out"
 cp /etc/resolv.conf "$STAGE0_DIR/etc/resolv.conf"
 
 cleanup() {
-  for mp in build/out build/slick-notify build/slick-store build/slick-files build/slick-settings build/slick-install-gui build/slick-shell dev/pts dev proc sys; do
+  for mp in build/out build/slick-shot build/slick-notify build/slick-store build/slick-files build/slick-settings build/slick-install-gui build/slick-shell dev/pts dev proc sys; do
     if mountpoint -q "$STAGE0_DIR/$mp"; then
       umount -lf "$STAGE0_DIR/$mp" || true
     fi
@@ -46,6 +47,7 @@ mount --bind "$SETTINGS_DIR" "$STAGE0_DIR/build/slick-settings"
 mount --bind "$FILES_DIR" "$STAGE0_DIR/build/slick-files"
 mount --bind "$STORE_DIR" "$STAGE0_DIR/build/slick-store"
 mount --bind "$NOTIFY_DIR" "$STAGE0_DIR/build/slick-notify"
+mount --bind "$SHOT_DIR" "$STAGE0_DIR/build/slick-shot"
 mount --bind "$OUT_DIR" "$STAGE0_DIR/build/out"
 
 echo "Building slick-shell, slick-install-gui, slick-settings, slick-files, and slick-store (Rust + GTK4) in Arch glibc chroot..."
@@ -86,6 +88,11 @@ chroot "$STAGE0_DIR" /usr/bin/env -i \
     cargo build --release
     cp target/release/slick-notify /build/out/slick-notify
     chmod 755 /build/out/slick-notify
+
+    cd /build/slick-shot
+    cargo build --release
+    cp target/release/slick-shot /build/out/slick-shot
+    chmod 755 /build/out/slick-shot
   '
 
 cp "$OUT_DIR/slick-shell" "$ROOTFS_DIR/usr/bin/slick-shell"
@@ -104,4 +111,6 @@ cp "$OUT_DIR/slick-store" "$ROOTFS_DIR/usr/bin/slick-store"
 chmod 755 "$ROOTFS_DIR/usr/bin/slick-store"
 cp "$OUT_DIR/slick-notify" "$ROOTFS_DIR/usr/bin/slick-notify"
 chmod 755 "$ROOTFS_DIR/usr/bin/slick-notify"
+cp "$OUT_DIR/slick-shot" "$ROOTFS_DIR/usr/bin/slick-shot"
+chmod 755 "$ROOTFS_DIR/usr/bin/slick-shot"
 echo "GTK4 apps built at $OUT_DIR"

@@ -25,3 +25,6 @@
 [submodule "slick-notify"]
 	path = slick-notify
 	url = https://github.com/slick-os/slick-notify
+[submodule "slick-shot"]
+	path = slick-shot
+	url = https://github.com/slick-os/slick-shot
