@@ -155,7 +155,7 @@ EOF
   echo "Syncing yoink repository and installing base packages into rootfs..."
   mkdir -p "$ROOTFS_DIR/var/lib/yoink"
   curl -fsSL "https://repo.slickos.org/repo.json?t=$(date +%s)" -o "$ROOTFS_DIR/var/lib/yoink/repo.json"
-  for pkg in glibc gcc-libs libcap libxcrypt libglvnd lcms2 libtiff libthai brotli lzo lm-sensors spirv-tools systemd-libs libunwind libgudev readline xz bzip2 lz4 libseccomp util-linux-libs libintl opendoas ca-certificates tzdata openssl curl git bash dbus file fastfetch xkeyboard-config noto-fonts-emoji wayfire foot swaybg wl-clipboard ncurses nano htop libjpeg-turbo gtk4 gtk4-layer-shell alsa-lib alsa-utils lua pipewire wireplumber xdg-desktop-portal xdg-desktop-portal-wlr e2fsprogs btrfs-progs dosfstools efivar efibootmgr grub linux-firmware-wireless linux-firmware-gpu systemd; do
+  for pkg in glibc gcc-libs libcap libxcrypt libglvnd lcms2 libtiff libthai brotli lzo lm-sensors spirv-tools systemd-libs libunwind libgudev readline xz bzip2 lz4 libseccomp util-linux-libs libintl opendoas ca-certificates tzdata openssl curl git bash dbus file fastfetch xkeyboard-config noto-fonts-emoji wayfire foot swaybg wl-clipboard ncurses nano htop libjpeg-turbo gtk4 gtk4-layer-shell alsa-lib alsa-utils lua pipewire wireplumber xdg-desktop-portal xdg-desktop-portal-wlr e2fsprogs btrfs-progs dosfstools efivar efibootmgr grub linux-firmware-wireless linux-firmware-gpu iwd bluez systemd; do
     "$YOINK_BIN" --yes --root "$ROOTFS_DIR" --out-dir "$OUT_DIR/pkgs" --work-dir "$WORK_DIR/yoink" install --force "$pkg"
   done
   ln -sfn /lib/firmware "$ROOTFS_DIR/usr/lib/firmware"
