@@ -222,6 +222,11 @@ if [[ -f "$OUT_DIR/slick-shot" ]]; then
   chmod 755 "$ROOTFS_DIR/usr/bin/slick-shot"
 fi
 
+if [[ -f "$OUT_DIR/slick-idle" ]]; then
+  cp "$OUT_DIR/slick-idle" "$ROOTFS_DIR/usr/bin/slick-idle"
+  chmod 755 "$ROOTFS_DIR/usr/bin/slick-idle"
+fi
+
 SLICK_INSTALL_BIN="$ROOT_DIR/slick-install/target/x86_64-unknown-linux-musl/release/slick-install"
 if [[ -f "$SLICK_INSTALL_BIN" ]]; then
   cp "$SLICK_INSTALL_BIN" "$ROOTFS_DIR/usr/bin/slick-install"

@@ -28,3 +28,6 @@
 [submodule "slick-shot"]
 	path = slick-shot
 	url = https://github.com/slick-os/slick-shot
+[submodule "slick-idle"]
+	path = slick-idle
+	url = https://github.com/slick-os/slick-idle
