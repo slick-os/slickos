@@ -116,7 +116,9 @@ chroot "$STAGE0_DIR" /usr/bin/env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sb
   make olddefconfig
   find . -type f \( -name '*.o' -o -name '*.a' \) -empty -delete
   rm -f vmlinux.a vmlinux.o
-  make -j\$(nproc) bzImage
+  make -j\$(nproc) bzImage modules
+  rm -rf /build/rootfs/lib/modules
+  make INSTALL_MOD_PATH=/build/rootfs INSTALL_MOD_STRIP=1 modules_install
 "
 
 cp "$STAGE0_DIR/build/src/${LINUX_DIR_NAME}/arch/x86/boot/bzImage" "$BOOT_DIR/vmlinuz"
