@@ -60,35 +60,6 @@ EOF
 cp "$ROOT_DIR/configs/udhcpc.script" "$ROOTFS_DIR/etc/udhcpc.script"
 chmod 755 "$ROOTFS_DIR/etc/udhcpc.script"
 
-mkdir -p "$ROOTFS_DIR/etc/iwd"
-cat > "$ROOTFS_DIR/etc/iwd/main.conf" <<'EOF'
-[General]
-EnableNetworkConfiguration=true
-
-[Network]
-NameResolvingService=resolvconf
-EOF
-
-cat > "$ROOTFS_DIR/usr/bin/resolvconf" <<'EOF'
-#!/bin/sh
-# Minimal resolvconf shim for iwd when systemd-resolved is not used
-case "$1" in
-  -a)
-    tmp="/etc/resolv.conf.tmp.$$"
-    grep -E '^(nameserver|search|domain) ' > "$tmp" 2>/dev/null || true
-    if [ -s "$tmp" ]; then
-      mv "$tmp" /etc/resolv.conf
-    else
-      rm -f "$tmp"
-    fi
-    ;;
-  -d)
-    ;;
-esac
-exit 0
-EOF
-chmod 755 "$ROOTFS_DIR/usr/bin/resolvconf"
-
 mkdir -p "$ROOTFS_DIR/usr/share/slickos/wallpapers/thumbs" "$ROOTFS_DIR/etc/xdg/fastfetch"
 cp "$ROOT_DIR/configs/fastfetch/logo.txt" "$ROOTFS_DIR/usr/share/slickos/logo.txt"
 cp "$ROOT_DIR/configs/wallpaper.png" "$ROOTFS_DIR/usr/share/slickos/wallpaper.png"
@@ -188,6 +159,34 @@ EOF
     "$YOINK_BIN" --yes --root "$ROOTFS_DIR" --out-dir "$OUT_DIR/pkgs" --work-dir "$WORK_DIR/yoink" install --force "$pkg"
   done
   ln -sfn /lib/firmware "$ROOTFS_DIR/usr/lib/firmware"
+  mkdir -p "$ROOTFS_DIR/etc/iwd"
+  cat > "$ROOTFS_DIR/etc/iwd/main.conf" <<'EOF'
+[General]
+EnableNetworkConfiguration=true
+
+[Network]
+NameResolvingService=resolvconf
+EOF
+  cat > "$ROOTFS_DIR/usr/bin/resolvconf" <<'EOF'
+#!/bin/sh
+# Minimal resolvconf shim for iwd when systemd-resolved is not used
+case "$1" in
+  -a)
+    tmp="/etc/resolv.conf.tmp.$$"
+    grep -E '^(nameserver|search|domain) ' > "$tmp" 2>/dev/null || true
+    if [ -s "$tmp" ]; then
+      mv "$tmp" /etc/resolv.conf
+    else
+      rm -f "$tmp"
+    fi
+    ;;
+  -d)
+    ;;
+esac
+exit 0
+EOF
+  chmod 755 "$ROOTFS_DIR/usr/bin/resolvconf"
+  ln -sf /usr/bin/resolvconf "$ROOTFS_DIR/usr/sbin/resolvconf"
   mkdir -p "$ROOTFS_DIR/etc/systemd/user/sockets.target.wants" "$ROOTFS_DIR/etc/systemd/user/pipewire.service.wants" "$ROOTFS_DIR/usr/share/xdg-desktop-portal/portals" "$ROOTFS_DIR/usr/share/dbus-1/services"
   ln -sf /usr/lib/systemd/user/pipewire.socket "$ROOTFS_DIR/etc/systemd/user/sockets.target.wants/pipewire.socket"
   ln -sf /usr/lib/systemd/user/pipewire-pulse.socket "$ROOTFS_DIR/etc/systemd/user/sockets.target.wants/pipewire-pulse.socket"
