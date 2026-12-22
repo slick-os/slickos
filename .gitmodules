@@ -31,3 +31,6 @@
 [submodule "slick-idle"]
 	path = slick-idle
 	url = https://github.com/slick-os/slick-idle
+[submodule "slick-media"]
+	path = slick-media
+	url = https://github.com/slick-os/slick-media

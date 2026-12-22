@@ -227,6 +227,11 @@ if [[ -f "$OUT_DIR/slick-idle" ]]; then
   chmod 755 "$ROOTFS_DIR/usr/bin/slick-idle"
 fi
 
+if [[ -f "$OUT_DIR/slick-media" ]]; then
+  cp "$OUT_DIR/slick-media" "$ROOTFS_DIR/usr/bin/slick-media"
+  chmod 755 "$ROOTFS_DIR/usr/bin/slick-media"
+fi
+
 if [[ -f "$ROOT_DIR/configs/slick-osd" ]]; then
   cp "$ROOT_DIR/configs/slick-osd" "$ROOTFS_DIR/usr/bin/slick-osd"
   chmod 755 "$ROOTFS_DIR/usr/bin/slick-osd"
