@@ -159,15 +159,27 @@ EOF
     "$YOINK_BIN" --yes --root "$ROOTFS_DIR" --out-dir "$OUT_DIR/pkgs" --work-dir "$WORK_DIR/yoink" install --force "$pkg"
   done
   ln -sfn /lib/firmware "$ROOTFS_DIR/usr/lib/firmware"
-  mkdir -p "$ROOTFS_DIR/etc/systemd/user/sockets.target.wants" "$ROOTFS_DIR/etc/systemd/user/pipewire.service.wants" "$ROOTFS_DIR/usr/share/xdg-desktop-portal"
+  mkdir -p "$ROOTFS_DIR/etc/systemd/user/sockets.target.wants" "$ROOTFS_DIR/etc/systemd/user/pipewire.service.wants" "$ROOTFS_DIR/usr/share/xdg-desktop-portal/portals" "$ROOTFS_DIR/usr/share/dbus-1/services"
   ln -sf /usr/lib/systemd/user/pipewire.socket "$ROOTFS_DIR/etc/systemd/user/sockets.target.wants/pipewire.socket"
   ln -sf /usr/lib/systemd/user/pipewire-pulse.socket "$ROOTFS_DIR/etc/systemd/user/sockets.target.wants/pipewire-pulse.socket"
   ln -sf /usr/lib/systemd/user/wireplumber.service "$ROOTFS_DIR/etc/systemd/user/pipewire.service.wants/wireplumber.service"
+  cat > "$ROOTFS_DIR/usr/share/xdg-desktop-portal/portals/slick.portal" <<'PORTALEOF'
+[portal]
+DBusName=org.freedesktop.impl.portal.desktop.slick
+Interfaces=org.freedesktop.impl.portal.FileChooser;
+UseIn=wayfire;
+PORTALEOF
+  cat > "$ROOTFS_DIR/usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.slick.service" <<'SERVICEEOF'
+[D-BUS Service]
+Name=org.freedesktop.impl.portal.desktop.slick
+Exec=/usr/bin/slick-portal
+SERVICEEOF
   cat > "$ROOTFS_DIR/usr/share/xdg-desktop-portal/wayfire-portals.conf" <<'PORTALEOF'
 [preferred]
-default=wlr
+default=slick;wlr
 org.freedesktop.impl.portal.ScreenCast=wlr
 org.freedesktop.impl.portal.Screenshot=wlr
+org.freedesktop.impl.portal.FileChooser=slick
 PORTALEOF
   rm -f "$ROOTFS_DIR/etc/systemd/system/dbus.socket" "$ROOTFS_DIR/etc/systemd/system/dbus.service"
   rm -rf "$ROOTFS_DIR/etc/dinit.d" "$ROOTFS_DIR/sbin/dinit" "$ROOTFS_DIR/usr/bin/dinit" "$ROOTFS_DIR/usr/bin/dinitctl"
@@ -205,6 +217,11 @@ fi
 if [[ -f "$OUT_DIR/slick-files" ]]; then
   cp "$OUT_DIR/slick-files" "$ROOTFS_DIR/usr/bin/slick-files"
   chmod 755 "$ROOTFS_DIR/usr/bin/slick-files"
+fi
+
+if [[ -f "$OUT_DIR/slick-portal" ]]; then
+  cp "$OUT_DIR/slick-portal" "$ROOTFS_DIR/usr/bin/slick-portal"
+  chmod 755 "$ROOTFS_DIR/usr/bin/slick-portal"
 fi
 
 if [[ -f "$OUT_DIR/slick-store" ]]; then

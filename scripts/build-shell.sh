@@ -82,6 +82,8 @@ chroot "$STAGE0_DIR" /usr/bin/env -i \
     cargo build --release
     cp target/release/slick-files /build/out/slick-files
     chmod 755 /build/out/slick-files
+    cp target/release/slick-portal /build/out/slick-portal
+    chmod 755 /build/out/slick-portal
 
     cd /build/slick-store
     cargo build --release
@@ -121,6 +123,8 @@ cp "$OUT_DIR/slick-settings" "$ROOTFS_DIR/usr/bin/slick-settings"
 chmod 755 "$ROOTFS_DIR/usr/bin/slick-settings"
 cp "$OUT_DIR/slick-files" "$ROOTFS_DIR/usr/bin/slick-files"
 chmod 755 "$ROOTFS_DIR/usr/bin/slick-files"
+cp "$OUT_DIR/slick-portal" "$ROOTFS_DIR/usr/bin/slick-portal"
+chmod 755 "$ROOTFS_DIR/usr/bin/slick-portal"
 cp "$OUT_DIR/slick-store" "$ROOTFS_DIR/usr/bin/slick-store"
 chmod 755 "$ROOTFS_DIR/usr/bin/slick-store"
 cp "$OUT_DIR/slick-notify" "$ROOTFS_DIR/usr/bin/slick-notify"
