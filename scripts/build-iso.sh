@@ -212,6 +212,11 @@ if [[ -f "$OUT_DIR/slick-store" ]]; then
   chmod 755 "$ROOTFS_DIR/usr/bin/slick-store"
 fi
 
+if [[ -f "$OUT_DIR/slick-notify" ]]; then
+  cp "$OUT_DIR/slick-notify" "$ROOTFS_DIR/usr/bin/slick-notify"
+  chmod 755 "$ROOTFS_DIR/usr/bin/slick-notify"
+fi
+
 SLICK_INSTALL_BIN="$ROOT_DIR/slick-install/target/x86_64-unknown-linux-musl/release/slick-install"
 if [[ -f "$SLICK_INSTALL_BIN" ]]; then
   cp "$SLICK_INSTALL_BIN" "$ROOTFS_DIR/usr/bin/slick-install"

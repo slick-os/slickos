@@ -22,3 +22,6 @@
 [submodule "yoink"]
 	path = yoink
 	url = https://github.com/slick-os/yoink
+[submodule "slick-notify"]
+	path = slick-notify
+	url = https://github.com/slick-os/slick-notify
