@@ -87,41 +87,59 @@ mount --bind "$SOURCES_DIR" "$STAGE0_DIR/build/sources"
 mount --bind "$ROOTFS_DIR" "$STAGE0_DIR/build/rootfs"
 mount --bind "$ROOT_DIR/configs" "$STAGE0_DIR/build/configs"
 
-# 3. Build static BusyBox into /build/rootfs
-echo "Building static BusyBox ${BUSYBOX_VERSION}..."
-chroot "$STAGE0_DIR" /usr/bin/env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root /bin/sh -eu -c "
-  mkdir -p /build/src
-  if [ ! -d /build/src/busybox-${BUSYBOX_VERSION} ]; then
-    tar -xjf /build/sources/${BUSYBOX_TAR} -C /build/src
-  fi
-  cd /build/src/busybox-${BUSYBOX_VERSION}
-  make defconfig
-  sed -i 's/^# CONFIG_STATIC is not set/CONFIG_STATIC=y/' .config
-  sed -i 's/^CONFIG_TC=y/# CONFIG_TC is not set/' .config
-  make -j\$(nproc)
-  make CONFIG_PREFIX=/build/rootfs install
-"
+# 3. Build static BusyBox into /build/rootfs (skip if already built for this version)
+FORCE_REBUILD="${FORCE_REBUILD:-0}"
+BUSYBOX_STAMP="$ROOTFS_DIR/.busybox-version"
+if [[ "$FORCE_REBUILD" != "1" && -x "$ROOTFS_DIR/bin/busybox" && "$(cat "$BUSYBOX_STAMP" 2>/dev/null || true)" == "$BUSYBOX_VERSION" ]]; then
+  echo "BusyBox ${BUSYBOX_VERSION} already built, skipping (set FORCE_REBUILD=1 to rebuild)."
+else
+  echo "Building static BusyBox ${BUSYBOX_VERSION}..."
+  chroot "$STAGE0_DIR" /usr/bin/env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root /bin/sh -eu -c "
+    mkdir -p /build/src
+    if [ ! -d /build/src/busybox-${BUSYBOX_VERSION} ]; then
+      tar -xjf /build/sources/${BUSYBOX_TAR} -C /build/src
+    fi
+    cd /build/src/busybox-${BUSYBOX_VERSION}
+    if [ ! -f .config ]; then
+      make defconfig
+      sed -i 's/^# CONFIG_STATIC is not set/CONFIG_STATIC=y/' .config
+      sed -i 's/^CONFIG_TC=y/# CONFIG_TC is not set/' .config
+    fi
+    make -j\$(nproc)
+    make CONFIG_PREFIX=/build/rootfs install
+  "
+  echo "$BUSYBOX_VERSION" > "$BUSYBOX_STAMP"
+fi
 
-# 4. Build Linux kernel
+# 4. Build Linux kernel (incremental when kernel.fragment changes, skip if unchanged)
 LINUX_DIR_NAME="${LINUX_TAR%.tar.xz}"
-echo "Building Linux kernel (${LINUX_DIR_NAME})..."
-chroot "$STAGE0_DIR" /usr/bin/env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root /bin/sh -eu -c "
-  mkdir -p /build/src
-  if [ ! -d /build/src/${LINUX_DIR_NAME} ]; then
-    tar -xJf /build/sources/${LINUX_TAR} -C /build/src
-  fi
-  cd /build/src/${LINUX_DIR_NAME}
-  make x86_64_defconfig
-  ./scripts/kconfig/merge_config.sh -m .config /build/configs/kernel.fragment
-  make olddefconfig
-  find . -type f \( -name '*.o' -o -name '*.a' \) -empty -delete
-  rm -f vmlinux.a vmlinux.o
-  make -j\$(nproc) bzImage modules
-  rm -rf /build/rootfs/lib/modules
-  make INSTALL_MOD_PATH=/build/rootfs INSTALL_MOD_STRIP=1 modules_install
-"
+FRAG_HASH="$(sha256sum "$ROOT_DIR/configs/kernel.fragment" | awk '{print $1}')"
+KERNEL_STAMP="$BOOT_DIR/.kernel-fragment.sha256"
+KERNEL_DIR_HOST="$STAGE0_DIR/build/src/${LINUX_DIR_NAME}"
 
-cp "$STAGE0_DIR/build/src/${LINUX_DIR_NAME}/arch/x86/boot/bzImage" "$BOOT_DIR/vmlinuz"
+if [[ "$FORCE_REBUILD" != "1" && -f "$BOOT_DIR/vmlinuz" && -d "$ROOTFS_DIR/lib/modules" && "$(cat "$KERNEL_STAMP" 2>/dev/null || true)" == "${LINUX_DIR_NAME}:${FRAG_HASH}" ]]; then
+  echo "Linux kernel (${LINUX_DIR_NAME}) and modules up to date, skipping (set FORCE_REBUILD=1 to rebuild)."
+else
+  echo "Building Linux kernel (${LINUX_DIR_NAME})..."
+  chroot "$STAGE0_DIR" /usr/bin/env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root FORCE_REBUILD="$FORCE_REBUILD" /bin/sh -eu -c "
+    mkdir -p /build/src
+    if [ ! -d /build/src/${LINUX_DIR_NAME} ]; then
+      tar -xJf /build/sources/${LINUX_TAR} -C /build/src
+    fi
+    cd /build/src/${LINUX_DIR_NAME}
+    if [ ! -f .config ] || [ \"\$FORCE_REBUILD\" = '1' ]; then
+      make x86_64_defconfig
+    fi
+    ./scripts/kconfig/merge_config.sh -m .config /build/configs/kernel.fragment
+    make olddefconfig
+    find . -type f \\( -name '*.o' -o -name '*.a' \\) -empty -delete
+    make -j\$(nproc) bzImage modules
+    rm -rf /build/rootfs/lib/modules
+    make INSTALL_MOD_PATH=/build/rootfs INSTALL_MOD_STRIP=1 modules_install
+  "
+  cp "$KERNEL_DIR_HOST/arch/x86/boot/bzImage" "$BOOT_DIR/vmlinuz"
+  echo "${LINUX_DIR_NAME}:${FRAG_HASH}" > "$KERNEL_STAMP"
+fi
 
 # 5. Populate base rootfs layout and /init
 mkdir -p "$ROOTFS_DIR"/{dev,proc,sys,tmp,run,etc,root,usr/bin,usr/sbin}
