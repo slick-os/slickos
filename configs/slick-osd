@@ -1,0 +1,64 @@
+#!/bin/sh
+set -eu
+
+send_osd() {
+  id="$1"
+  summary="$2"
+  body="$3"
+  val="$4"
+  busctl --user call org.freedesktop.Notifications \
+    /org/freedesktop/Notifications \
+    org.freedesktop.Notifications Notify \
+    susssasa{sv}i \
+    "SlickOS" "$id" "" "$summary" "$body" 0 1 "value" i "$val" 1800 >/dev/null 2>&1 || true
+}
+
+volume_osd() {
+  out=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null || true)
+  pct=$(printf '%s\n' "$out" | awk '{ printf "%d", ($2 * 100) + 0.5 }')
+  [ -n "$pct" ] || pct=0
+  case "$out" in
+    *MUTED*) send_osd 9001 "Volume" "Muted (${pct}%)" 0 ;;
+    *)       send_osd 9001 "Volume" "${pct}%" "$pct" ;;
+  esac
+}
+
+bright_step() {
+  delta="$1"
+  for dev in /sys/class/backlight/*; do
+    [ -d "$dev" ] || continue
+    max=$(cat "$dev/max_brightness" 2>/dev/null || echo 0)
+    cur=$(cat "$dev/brightness" 2>/dev/null || echo 0)
+    [ "$max" -gt 0 ] || continue
+    pct=$(( (cur * 100 + max / 2) / max + delta ))
+    [ "$pct" -lt 1 ] && pct=1
+    [ "$pct" -gt 100 ] && pct=100
+    raw=$(( (pct * max + 50) / 100 ))
+    [ "$raw" -lt 1 ] && raw=1
+    printf '%s\n' "$raw" | tee "$dev/brightness" >/dev/null 2>&1 || \
+      printf '%s\n' "$raw" | doas tee "$dev/brightness" >/dev/null 2>&1 || true
+    send_osd 9002 "Brightness" "${pct}%" "$pct"
+    return
+  done
+}
+
+case "${1:-}" in
+  vol-up)
+    wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+ >/dev/null 2>&1 || true
+    volume_osd
+    ;;
+  vol-down)
+    wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- >/dev/null 2>&1 || true
+    volume_osd
+    ;;
+  vol-mute)
+    wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle >/dev/null 2>&1 || true
+    volume_osd
+    ;;
+  bright-up)
+    bright_step 5
+    ;;
+  bright-down)
+    bright_step -5
+    ;;
+esac
