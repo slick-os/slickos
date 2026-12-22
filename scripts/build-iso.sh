@@ -249,6 +249,11 @@ if [[ -f "$OUT_DIR/slick-media" ]]; then
   chmod 755 "$ROOTFS_DIR/usr/bin/slick-media"
 fi
 
+if [[ -d "$ROOT_DIR/slick-theme/themes" ]]; then
+  mkdir -p "$ROOTFS_DIR/usr/share/slickos/themes"
+  cp "$ROOT_DIR/slick-theme/themes/"*.css "$ROOTFS_DIR/usr/share/slickos/themes/"
+fi
+
 if [[ -f "$ROOT_DIR/configs/slick-osd" ]]; then
   cp "$ROOT_DIR/configs/slick-osd" "$ROOTFS_DIR/usr/bin/slick-osd"
   chmod 755 "$ROOTFS_DIR/usr/bin/slick-osd"

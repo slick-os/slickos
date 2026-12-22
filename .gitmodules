@@ -34,3 +34,6 @@
 [submodule "slick-media"]
 	path = slick-media
 	url = https://github.com/slick-os/slick-media
+[submodule "slick-theme"]
+	path = slick-theme
+	url = https://github.com/slick-os/slick-theme
