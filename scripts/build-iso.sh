@@ -33,6 +33,15 @@ cp "$ROOT_DIR/configs/systemd/getty@tty1.service.d/autologin.conf" "$ROOTFS_DIR/
 cp "$ROOT_DIR/configs/systemd/scripts/net.sh" "$ROOTFS_DIR/etc/systemd/scripts/net.sh"
 chmod 755 "$ROOTFS_DIR/etc/systemd/scripts/net.sh"
 
+mkdir -p "$ROOTFS_DIR/etc/systemd/logind.conf.d"
+cat > "$ROOTFS_DIR/etc/systemd/logind.conf.d/slick-lid.conf" <<'EOF'
+[Login]
+HandleLidSwitch=suspend
+HandleLidSwitchExternalPower=suspend
+HandleLidSwitchDocked=ignore
+LidSwitchIgnoreInhibited=no
+EOF
+
 ln -sf /usr/lib/systemd/system/multi-user.target "$ROOTFS_DIR/etc/systemd/system/default.target"
 for svc in slick-net.service iwd.service bluetooth.service; do
   ln -sf "/etc/systemd/system/$svc" "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants/$svc"
